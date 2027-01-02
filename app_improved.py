@@ -1,3 +1,4 @@
+
 import os
 import re
 import pickle
@@ -11,7 +12,7 @@ import streamlit as st
 # PAGE CONFIGURATION
 # ---------------------------------------------------------
 st.set_page_config(
-    page_title="Fraudulent Job Detection | AI Dashboard",
+    page_title="JobShield AI | Fraudulent Job Detection",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -38,12 +39,9 @@ st.markdown(
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, #101c3a 0%, #172b55 100%);
     }
+
     [data-testid="stSidebar"] * {
         color: #f4f7ff !important;
-    }
-    [data-testid="stSidebar"] .stRadio label {
-        padding: 7px 9px;
-        border-radius: 8px;
     }
 
     .block-container {
@@ -56,21 +54,26 @@ st.markdown(
         padding: 30px 32px;
         border-radius: 18px;
         color: white;
-        background: linear-gradient(115deg, #102b63 0%, #1559a8 55%, #287fe0 100%);
+        background: linear-gradient(
+            115deg, #102b63 0%, #1559a8 55%, #287fe0 100%
+        );
         box-shadow: 0 10px 28px rgba(24, 77, 145, .16);
         margin-bottom: 22px;
     }
+
     .hero h1 {
         color: white;
         font-size: 2rem;
         font-weight: 800;
         margin: 0 0 8px 0;
     }
+
     .hero p {
         color: #e1edff;
         font-size: 1rem;
         margin: 0;
     }
+
     .eyebrow {
         color: #c7ddff;
         font-size: .75rem;
@@ -80,31 +83,12 @@ st.markdown(
         margin-bottom: 10px;
     }
 
-    .section-title {
-        color: #14264a;
-        font-size: 1.2rem;
-        font-weight: 750;
-        margin: 12px 0 8px 0;
-    }
-    .muted {
-        color: #65748b;
-        font-size: .9rem;
-    }
-
     div[data-testid="stMetric"] {
         background: white;
         border: 1px solid #e2e9f3;
         border-radius: 14px;
         padding: 17px 18px;
         box-shadow: 0 4px 14px rgba(26, 50, 91, .045);
-    }
-    div[data-testid="stMetricLabel"] {
-        color: #61718a;
-        font-weight: 600;
-    }
-    div[data-testid="stMetricValue"] {
-        color: #14264a;
-        font-weight: 800;
     }
 
     div[data-testid="stForm"] {
@@ -113,6 +97,7 @@ st.markdown(
         border: 1px solid #e2e9f3;
         border-radius: 15px;
     }
+
     div.stButton > button,
     div.stFormSubmitButton > button,
     div.stDownloadButton > button {
@@ -123,13 +108,6 @@ st.markdown(
         color: white;
         background: linear-gradient(90deg, #1765c1, #2584e8);
     }
-    div.stButton > button:hover,
-    div.stFormSubmitButton > button:hover,
-    div.stDownloadButton > button:hover {
-        color: white;
-        border: 0;
-        background: #124f9d;
-    }
 
     .result-safe {
         background: #e9f8f0;
@@ -139,6 +117,7 @@ st.markdown(
         padding: 18px;
         border-radius: 12px;
     }
+
     .result-risk {
         background: #fff0ef;
         border: 1px solid #ffc5c0;
@@ -147,6 +126,7 @@ st.markdown(
         padding: 18px;
         border-radius: 12px;
     }
+
     .info-card {
         background: white;
         border: 1px solid #e2e9f3;
@@ -154,17 +134,10 @@ st.markdown(
         padding: 18px;
         height: 100%;
     }
-    .info-card h3 {
-        color: #17335f;
-        font-size: 1rem;
-        margin: 0 0 7px 0;
+
+    footer {
+        visibility: hidden;
     }
-    .info-card p {
-        color: #66758c;
-        font-size: .88rem;
-        margin: 0;
-    }
-    footer {visibility: hidden;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -176,6 +149,7 @@ st.markdown(
 # ---------------------------------------------------------
 @st.cache_resource
 def load_files():
+
     with open("best_model.pkl", "rb") as model_file:
         trained_model = pickle.load(model_file)
 
@@ -188,36 +162,41 @@ def load_files():
 try:
     model, tfidf = load_files()
     model_loaded = True
+
 except Exception as error:
     model_loaded = False
     model = None
     tfidf = None
+    st.error(f"Model loading error: {error}")
 
 
 # ---------------------------------------------------------
 # HELPER FUNCTIONS
 # ---------------------------------------------------------
 def clean_text(value):
-    """Clean advertisement text in the same basic way as training preprocessing."""
+
     value = str(value or "").lower()
     value = re.sub(r"[^a-zA-Z\s]", " ", value)
     value = re.sub(r"\s+", " ", value)
+
     return value.strip()
 
 
 def get_prediction_label(prediction):
-    """Keep the label convention used by the existing app: 1 = fraudulent."""
-    return "Potentially Fraudulent" if int(prediction) == 1 else "Likely Genuine"
+
+    return (
+        "Potentially Fraudulent"
+        if int(prediction) == 1
+        else "Likely Genuine"
+    )
 
 
-def get_confidence(features, prediction):
-    """Return a confidence value only when the trained model supports it."""
+def get_confidence(features):
+
     if hasattr(model, "predict_proba"):
         probabilities = model.predict_proba(features)[0]
         return float(max(probabilities)) * 100
-    if hasattr(model, "decision_function"):
-        # A decision score is not a calibrated probability; do not label it confidence.
-        return None
+
     return None
 
 
@@ -235,8 +214,11 @@ if "last_result" not in st.session_state:
 # SIDEBAR NAVIGATION
 # ---------------------------------------------------------
 with st.sidebar:
+
     st.markdown("## 🛡️ JobShield AI")
+
     st.caption("Fraudulent Job Advertisement Detection")
+
     st.divider()
 
     page = st.radio(
@@ -248,10 +230,10 @@ with st.sidebar:
             "Prediction History",
             "About the Project",
         ],
-        label_visibility="visible",
     )
 
     st.divider()
+
     if model_loaded:
         st.success("ML model connected")
     else:
@@ -261,129 +243,190 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------
-# OVERVIEW / DASHBOARD
+# OVERVIEW PAGE
 # ---------------------------------------------------------
 if page == "Overview":
+
     st.markdown(
         """
         <div class="hero">
             <div class="eyebrow">AI-powered job safety workspace</div>
             <h1>Detect Fraudulent Job Advertisements</h1>
-            <p>Analyze job-posting text with your trained machine learning model and
-            identify advertisements that may require extra verification.</p>
+            <p>Analyze job advertisements using Machine Learning
+            and identify potentially fraudulent postings.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     total = len(st.session_state.history)
+
     fraud_count = sum(
         item["Prediction"] == "Potentially Fraudulent"
         for item in st.session_state.history
     )
+
     genuine_count = total - fraud_count
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Detection system", "Active" if model_loaded else "Unavailable")
-    c2.metric("Predictions this session", total)
-    c3.metric("Potentially fraudulent", fraud_count)
-    c4.metric("Likely genuine", genuine_count)
 
-    st.markdown('<div class="section-title">Start analyzing</div>', unsafe_allow_html=True)
-    left, right = st.columns([1.35, 1])
+    c1.metric(
+        "Detection System",
+        "Active" if model_loaded else "Unavailable"
+    )
+
+    c2.metric("Total Predictions", total)
+
+    c3.metric("Potentially Fraudulent", fraud_count)
+
+    c4.metric("Likely Genuine", genuine_count)
+
+    st.subheader("Start Analyzing")
+
+    left, right = st.columns(2)
 
     with left:
+
         st.markdown(
             """
             <div class="info-card">
-                <h3>🔎 Job advertisement analysis</h3>
-                <p>Submit the job title, company profile, description, requirements
-                and benefits. The application combines the text, applies the
-                saved TF-IDF vectorizer and sends the features to the trained model.</p>
+                <h3>🔎 Job Advertisement Analysis</h3>
+                <p>Enter job details and analyze them using
+                the trained machine learning model.</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Go to job analysis", use_container_width=True):
-            st.session_state.navigate_to_analysis = True
-            st.rerun()
 
     with right:
+
         st.markdown(
             """
             <div class="info-card">
-                <h3>🧠 How the system works</h3>
-                <p>Job details → Text cleaning → TF-IDF feature extraction →
-                Machine learning classification → Prediction result.</p>
+                <h3>🧠 Machine Learning Workflow</h3>
+                <p>Text Cleaning → TF-IDF → Machine Learning
+                → Fraud Prediction.</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     if st.session_state.history:
-        st.markdown('<div class="section-title">Recent predictions</div>', unsafe_allow_html=True)
-        recent_df = pd.DataFrame(st.session_state.history).tail(5).iloc[::-1]
-        st.dataframe(recent_df, use_container_width=True, hide_index=True)
-    else:
-        st.info("No predictions have been made in this session. Select “Analyze a Job” to begin.")
 
-    if not model_loaded:
-        st.warning(
-            "The interface is available, but predictions cannot run until "
-            "`best_model.pkl` and `tfidf_vectorizer.pkl` are present beside `app.py`."
+        st.subheader("Recent Predictions")
+
+        recent_df = pd.DataFrame(
+            st.session_state.history
+        ).tail(5).iloc[::-1]
+
+        st.dataframe(
+            recent_df,
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    else:
+
+        st.info(
+            "No predictions yet. Open Analyze a Job to begin."
         )
 
 
 # ---------------------------------------------------------
-# JOB ANALYSIS
+# ANALYZE A JOB
 # ---------------------------------------------------------
 elif page == "Analyze a Job":
+
     st.markdown(
         """
         <div class="hero">
             <div class="eyebrow">Advertisement screening</div>
             <h1>Analyze a Job Advertisement</h1>
-            <p>Enter the available details below. More complete information can help
-            the model assess the advertisement text.</p>
+            <p>Enter job advertisement information below.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     with st.form("job_analysis_form"):
-        col1, col2 = st.columns(2)
-        with col1:
-            title = st.text_input("Job title", placeholder="e.g. Data Analyst")
-            company = st.text_area("Company profile", height=130, placeholder="Enter company information...")
-            requirements = st.text_area("Job requirements", height=130, placeholder="Enter required skills and qualifications...")
-        with col2:
-            description = st.text_area("Job description", height=190, placeholder="Paste the job responsibilities and description...")
-            benefits = st.text_area("Benefits", height=130, placeholder="Enter salary, benefits or other details...")
 
-        submitted = st.form_submit_button("🔍 Analyze advertisement", use_container_width=True)
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            title = st.text_input("Job Title")
+
+            company = st.text_area(
+                "Company Profile",
+                height=130,
+            )
+
+            requirements = st.text_area(
+                "Job Requirements",
+                height=130,
+            )
+
+        with col2:
+
+            description = st.text_area(
+                "Job Description",
+                height=190,
+            )
+
+            benefits = st.text_area(
+                "Benefits",
+                height=130,
+            )
+
+        submitted = st.form_submit_button(
+            "🔍 Analyze Advertisement",
+            use_container_width=True,
+        )
 
     if submitted:
-        combined_text = " ".join([title, company, description, requirements, benefits])
+
+        combined_text = " ".join(
+            [
+                title,
+                company,
+                description,
+                requirements,
+                benefits,
+            ]
+        )
+
         if not combined_text.strip():
-            st.warning("Please enter at least one job advertisement detail.")
+
+            st.warning("Please enter job advertisement details.")
+
         elif not model_loaded:
-            st.error("The trained model or TF-IDF vectorizer could not be loaded. Check the required files in your repository.")
+
+            st.error("Machine learning model is unavailable.")
+
         else:
+
             cleaned_text = clean_text(combined_text)
-            if not cleaned_text:
-                st.warning("The entered text does not contain usable letters. Please add more job details.")
-            else:
+
+            if cleaned_text:
+
                 features = tfidf.transform([cleaned_text])
+
                 prediction = model.predict(features)[0]
+
                 result = get_prediction_label(prediction)
-                confidence = get_confidence(features, prediction)
+
+                confidence = get_confidence(features)
 
                 record = {
-                    "Date": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
+                    "Date": datetime.now().strftime(
+                        "%d-%m-%Y %H:%M:%S"
+                    ),
                     "Job Title": title.strip() or "Not Provided",
                     "Prediction": result,
                 }
+
                 st.session_state.history.append(record)
+
                 st.session_state.last_result = {
                     "result": result,
                     "confidence": confidence,
@@ -391,147 +434,281 @@ elif page == "Analyze a Job":
                 }
 
     if st.session_state.last_result:
+
         result_data = st.session_state.last_result
+
         st.divider()
-        st.subheader("Analysis result")
+
+        st.subheader("Analysis Result")
 
         if result_data["result"] == "Potentially Fraudulent":
+
             st.markdown(
                 """
                 <div class="result-risk">
                     <strong>⚠️ Potentially Fraudulent Job Advertisement</strong><br>
-                    The trained model classified this advertisement as potentially fraudulent.
-                    Verify the employer, contact details and job offer independently.
+                    The trained model classified this advertisement
+                    as potentially fraudulent. Verify the employer
+                    independently.
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+
         else:
+
             st.markdown(
                 """
                 <div class="result-safe">
                     <strong>✓ Likely Genuine Job Advertisement</strong><br>
-                    The trained model classified this advertisement as likely genuine.
-                    This result is not a guarantee that the job offer is authentic.
+                    The trained model classified this advertisement
+                    as likely genuine. This does not guarantee authenticity.
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
         if result_data["confidence"] is not None:
-            st.metric("Model prediction confidence", f"{result_data['confidence']:.2f}%")
-            st.caption("Confidence is shown only when the saved model provides predict_proba().")
-        else:
-            st.caption("This model does not expose probability estimates, so no confidence percentage is displayed.")
 
-        st.caption("This is an automated model prediction, not a guarantee of job authenticity.")
+            st.metric(
+                "Model Prediction Confidence",
+                f"{result_data['confidence']:.2f}%"
+            )
+
+        st.caption(
+            "Automated screening result. Always verify job offers independently."
+        )
 
 
 # ---------------------------------------------------------
 # MODEL PERFORMANCE
 # ---------------------------------------------------------
 elif page == "Model Performance":
+
     st.markdown(
         """
         <div class="hero">
             <div class="eyebrow">Evaluation and insights</div>
             <h1>Model Performance</h1>
-            <p>Review evaluation metrics and compare the models recorded in your project files.</p>
+            <p>Review machine learning evaluation results.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
+    # EVALUATION METRICS
     if os.path.exists("evaluation_results.csv"):
+
         results = pd.read_csv("evaluation_results.csv")
+
         if {"Metric", "Score"}.issubset(results.columns):
+
             metric_values = {
                 str(row["Metric"]): float(row["Score"])
                 for _, row in results.iterrows()
             }
 
             metric_cols = st.columns(4)
-            for index, metric_name in enumerate(["Accuracy", "Precision", "Recall", "F1 Score"]):
-                if metric_name in metric_values:
-                    metric_cols[index].metric(metric_name, f"{metric_values[metric_name] * 100:.2f}%")
 
-            st.subheader("Evaluation metrics")
+            for index, metric_name in enumerate(
+                ["Accuracy", "Precision", "Recall", "F1 Score"]
+            ):
+
+                if metric_name in metric_values:
+
+                    metric_cols[index].metric(
+                        metric_name,
+                        f"{metric_values[metric_name] * 100:.2f}%"
+                    )
+
+            st.subheader("Evaluation Metrics")
+
             chart_data = pd.DataFrame(
                 {
                     "Metric": list(metric_values.keys()),
-                    "Score (%)": [value * 100 for value in metric_values.values()],
+                    "Score (%)": [
+                        value * 100
+                        for value in metric_values.values()
+                    ],
                 }
             )
-            st.bar_chart(chart_data.set_index("Metric"))
-            st.dataframe(chart_data, use_container_width=True, hide_index=True)
-        else:
-            st.warning("evaluation_results.csv must contain columns named Metric and Score.")
-    else:
-        st.info("Evaluation metrics file not found. Add `evaluation_results.csv` after running your model evaluation script.")
 
+            st.bar_chart(
+                chart_data.set_index("Metric")
+            )
+
+            st.dataframe(
+                chart_data,
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        else:
+
+            st.warning(
+                "Check Metric and Score column names in evaluation_results.csv."
+            )
+
+    else:
+
+        st.warning("Evaluation results file not found.")
+
+    # MODEL COMPARISON
     st.divider()
-    st.subheader("Machine learning model comparison")
+
+    st.subheader("Machine Learning Model Comparison")
 
     if os.path.exists("model_results.csv"):
+
         model_results = pd.read_csv("model_results.csv")
+
         if {"Model", "Accuracy"}.issubset(model_results.columns):
+
             display_results = model_results.copy()
-            display_results["Accuracy (%)"] = display_results["Accuracy"] * 100
-            st.dataframe(display_results, use_container_width=True, hide_index=True)
-            st.bar_chart(display_results.set_index("Model")["Accuracy (%)"])
+
+            display_results["Accuracy (%)"] = (
+                display_results["Accuracy"] * 100
+            )
+
+            st.dataframe(
+                display_results,
+                use_container_width=True,
+                hide_index=True,
+            )
+
+            st.bar_chart(
+                display_results.set_index("Model")["Accuracy (%)"]
+            )
+
+            best_row = display_results.loc[
+                display_results["Accuracy"].idxmax()
+            ]
+
+            st.success(
+                f"Best accuracy in comparison: "
+                f"{best_row['Model']} "
+                f"({best_row['Accuracy (%)']:.2f}%)"
+            )
+
         else:
-            st.warning("model_results.csv must contain columns named Model and Accuracy.")
+
+            st.warning(
+                "model_results.csv must contain Model and Accuracy columns."
+            )
+
     else:
-        st.info("Model comparison file not found. Add `model_results.csv` if you have saved model comparison results.")
+
+        st.warning("Model comparison file not found.")
+
+    # CONFUSION MATRIX
+    st.divider()
+
+    st.subheader("Confusion Matrix")
+
+    st.write(
+        "The confusion matrix displays the correct and incorrect "
+        "classifications made by the machine learning model."
+    )
+
+    if os.path.exists("confusion_matrix.png"):
+
+        st.image(
+            "confusion_matrix.png",
+            caption="Fraudulent Job Detection - Confusion Matrix",
+            use_container_width=True,
+        )
+
+        st.markdown(
+            """
+            **Understanding the confusion matrix:**
+
+            - **True Positive:** Fraudulent jobs correctly identified.
+            - **True Negative:** Genuine jobs correctly identified.
+            - **False Positive:** Genuine jobs incorrectly classified as fraudulent.
+            - **False Negative:** Fraudulent jobs incorrectly classified as genuine.
+            """
+        )
+
+    else:
+
+        st.warning(
+            "confusion_matrix.png was not found in the repository."
+        )
 
 
 # ---------------------------------------------------------
 # PREDICTION HISTORY
 # ---------------------------------------------------------
 elif page == "Prediction History":
+
     st.markdown(
         """
         <div class="hero">
             <div class="eyebrow">Session records</div>
             <h1>Prediction History</h1>
-            <p>Review and download the advertisements analyzed during this app session.</p>
+            <p>Review and download analyzed job advertisements.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     if st.session_state.history:
-        history_df = pd.DataFrame(st.session_state.history)
+
+        history_df = pd.DataFrame(
+            st.session_state.history
+        )
+
         total = len(history_df)
-        fraud_total = (history_df["Prediction"] == "Potentially Fraudulent").sum()
+
+        fraud_total = (
+            history_df["Prediction"] == "Potentially Fraudulent"
+        ).sum()
+
         genuine_total = total - fraud_total
 
         c1, c2, c3 = st.columns(3)
-        c1.metric("Total analyzed", total)
-        c2.metric("Potentially fraudulent", int(fraud_total))
-        c3.metric("Likely genuine", int(genuine_total))
 
-        st.dataframe(history_df.iloc[::-1], use_container_width=True, hide_index=True)
-        csv_data = history_df.to_csv(index=False).encode("utf-8")
+        c1.metric("Total Analyzed", total)
+
+        c2.metric("Potentially Fraudulent", int(fraud_total))
+
+        c3.metric("Likely Genuine", int(genuine_total))
+
+        st.dataframe(
+            history_df.iloc[::-1],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        csv_data = history_df.to_csv(
+            index=False
+        ).encode("utf-8")
+
         st.download_button(
-            "⬇️ Download history as CSV",
+            "⬇️ Download History as CSV",
             data=csv_data,
             file_name="prediction_history.csv",
             mime="text/csv",
         )
 
-        if st.button("Clear session history"):
+        if st.button("Clear Session History"):
+
             st.session_state.history = []
+
             st.session_state.last_result = None
+
             st.rerun()
+
     else:
-        st.info("No predictions have been recorded in this session yet.")
+
+        st.info("No predictions recorded in this session yet.")
 
 
 # ---------------------------------------------------------
 # ABOUT THE PROJECT
 # ---------------------------------------------------------
 elif page == "About the Project":
+
     st.markdown(
         """
         <div class="hero">
@@ -544,41 +721,114 @@ elif page == "About the Project":
     )
 
     st.write(
-        "The objective of this project is to analyze job advertisement text and "
-        "classify it as likely genuine or potentially fraudulent using Natural "
-        "Language Processing and a trained machine learning model."
+        "The objective of this project is to analyze job advertisement "
+        "text and classify it as likely genuine or potentially fraudulent "
+        "using Natural Language Processing and a trained machine learning model."
     )
 
-    st.subheader("Project workflow")
+    # PROJECT WORKFLOW
+    st.subheader("Project Workflow")
+
     st.info(
-        "Dataset → Data preprocessing → Text cleaning → TF-IDF feature extraction "
-        "→ Model training → Model evaluation → Web application → Prediction"
+        "Dataset → Data Preprocessing → Text Cleaning → "
+        "TF-IDF Feature Extraction → Model Training → "
+        "Model Evaluation → Web Application → Prediction"
     )
 
+    # PROJECT ARCHITECTURE
+    st.subheader("Project Architecture")
+
+    architecture = """
+    digraph JobShield {
+
+        rankdir=TB;
+
+        node [
+            shape=box,
+            style="rounded,filled",
+            fillcolor="#DCEBFA",
+            color="#2463A6",
+            fontname="Arial",
+            fontsize=11
+        ];
+
+        A [label="Fake Job Postings Dataset"];
+        B [label="Data Preprocessing"];
+        C [label="Text Cleaning"];
+        D [label="TF-IDF Feature Extraction"];
+        E [label="Machine Learning Model Training"];
+        F [label="Model Evaluation"];
+        G [label="Save Trained Model and Vectorizer"];
+        H [label="Streamlit Web Application"];
+        I [label="Job Advertisement Input"];
+        J [label="TF-IDF Transformation"];
+        K [label="Machine Learning Prediction"];
+        L [label="Likely Genuine / Potentially Fraudulent"];
+
+        A -> B -> C -> D -> E -> F -> G;
+        G -> H -> I -> J -> K -> L;
+    }
+    """
+
+    st.graphviz_chart(
+        architecture,
+        use_container_width=True,
+    )
+
+    st.caption(
+        "Architecture of the Fraudulent Job Advertisement "
+        "Detection System."
+    )
+
+    # TECHNOLOGIES AND OBJECTIVES
     col1, col2 = st.columns(2)
+
     with col1:
-        st.markdown("#### Technologies")
+
+        st.markdown("#### Technologies Used")
+
         st.markdown(
-            "- Python\n"
-            "- Pandas\n"
-            "- Scikit-learn\n"
-            "- Natural Language Processing\n"
-            "- TF-IDF Vectorization\n"
-            "- Streamlit"
+            """
+            - Python
+            - Pandas
+            - Scikit-learn
+            - Natural Language Processing
+            - TF-IDF Vectorization
+            - Streamlit
+            - GitHub
+            - Streamlit Community Cloud
+            """
         )
+
     with col2:
-        st.markdown("#### Main objectives")
+
+        st.markdown("#### Main Objectives")
+
         st.markdown(
-            "1. Analyze job advertisement information.\n"
-            "2. Clean and preprocess text data.\n"
-            "3. Extract text features using TF-IDF.\n"
-            "4. Train and evaluate classification models.\n"
-            "5. Predict whether an advertisement may be fraudulent."
+            """
+            1. Analyze job advertisement information.
+            2. Clean and preprocess textual data.
+            3. Extract features using TF-IDF.
+            4. Train and evaluate ML algorithms.
+            5. Predict potentially fraudulent advertisements.
+            """
         )
+
+    st.subheader("Project Benefits")
+
+    st.markdown(
+        """
+        - Helps identify suspicious job advertisements.
+        - Provides quick automated text classification.
+        - Demonstrates practical NLP and ML applications.
+        - Supports safer job-search decisions.
+        """
+    )
 
     st.warning(
-        "The result is a machine learning screening aid for educational and research purposes. "
-        "Always verify employers and job offers independently."
+        "This application is an educational screening aid. "
+        "Its predictions do not prove whether an employer or job "
+        "advertisement is authentic. Always verify independently."
     )
 
 
@@ -586,6 +836,8 @@ elif page == "About the Project":
 # FOOTER
 # ---------------------------------------------------------
 st.divider()
+
 st.caption(
-    "Fraudulent Job Advertisement Detection | Machine Learning Academic Project"
+    "JobShield AI | Fraudulent Job Advertisement Detection "
+    "| Machine Learning Academic Project"
 )
